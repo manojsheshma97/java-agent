@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+*.log
+docs_index/
+.DS_Store
+.idea/
+.agent_memory.md
+.claude/settings.local.json
