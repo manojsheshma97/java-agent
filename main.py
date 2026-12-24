@@ -11,6 +11,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
+import requests
 from dotenv import load_dotenv
 from loguru import logger
 from rich.console import Console
@@ -192,7 +193,14 @@ def main() -> None:
         console.print()
         console.print("[dim]Working…[/dim]")
 
-        answer = agent.run(user_input, on_step=render_step)
+        try:
+            answer = agent.run(user_input, on_step=render_step)
+        except KeyboardInterrupt:
+            console.print("\n[yellow]Stopped.[/yellow]")
+            continue
+        except requests.RequestException as exc:
+            console.print(f"[red]Ollama did not answer: {escape(str(exc))}[/red]")
+            continue
 
         # render_step already printed the Answer rule when it saw final_answer
         console.print(Markdown(answer))

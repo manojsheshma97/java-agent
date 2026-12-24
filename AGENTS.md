@@ -22,6 +22,9 @@ Local command-line agent for Java projects, with built-in search over the Spring
 - A tool that writes, runs commands or sends data must be in `NEEDS_APPROVAL` in `tools.py`. Approval defaults to no.
 - File tools must go through `_safe_path`, which keeps them inside the target project.
 - To add a tool: add it to `TOOL_REGISTRY`, write the method, add it to `execute`, and test it.
+- One refused approval blocks every tool that needs approval until the next question (`ToolExecutor.denied`). A real model used `write_file` to get around a refused `edit_file`.
+- Everything sent to the model must fit `CONTEXT_TOKENS`; Ollama drops the start of longer chats without warning. Keep `MAX_RESULT_CHARS` and `fit_history` in place.
+- Tests use a scripted model. After changing the prompt, tools or loop, also try a few questions with a real model on a throwaway project.
 - Support Python 3.9: use `Optional[X]` and `List[X]`, not `X | None`.
 - After changing search, run `evaluate.py` and update the results table in README.md. Never edit the numbers by hand.
 - Index only official Spring documentation, and keep the one-second crawl delay.

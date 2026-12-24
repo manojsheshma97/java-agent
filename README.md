@@ -46,18 +46,19 @@ flowchart LR
     T --> F[Final answer]
 ```
 
-The model repeats this for up to 15 steps, then answers.
+The model repeats this for up to 15 steps, then answers. When a conversation outgrows the model's context, the oldest tool results are shortened first, and your question is always kept.
 
 | Tool | Purpose | Asks first |
 |---|---|---|
 | `read_file`, `list_files` | Look around the project | No |
 | `search_docs` | Search the local Spring Boot docs | No |
 | `search_web` | Search DuckDuckGo | No |
-| `write_file` | Create or change a file | **Yes** |
+| `edit_file` | Change part of a file | **Yes** |
+| `write_file` | Create or replace a file | **Yes** |
 | `run_build`, `run_shell` | Run Maven, Gradle or other commands | **Yes** |
 | `call_api` | Send an HTTP request | **Yes** |
 
-File tools cannot leave the project folder. Commands you approve run with your own permissions, so read them first. Everything stays on your computer except web searches and requests you approve.
+File tools cannot leave the project folder. If you refuse a request, the agent cannot change files or run anything else until your next question. Commands you approve run with your own permissions, so read them first. Everything stays on your computer except web searches and requests you approve.
 
 It keeps short notes in `.agent_memory.md` inside your project. Add that file to your project's `.gitignore`, or edit it to give the agent permanent notes.
 
@@ -83,9 +84,12 @@ Edit `.env`, which is created from `.env.example` on the first run.
 |---|---|---|
 | `LLM_MODEL` | `llama3.2` | Model that answers. Larger models follow the tool format more reliably |
 | `EMBED_MODEL` | `mxbai-embed-large` | Model used for search. Rebuild the docs index after changing it |
+| `CONTEXT_TOKENS` | `8192` | How much the model can keep in view. Higher needs more memory |
 | `MAX_STEPS` | `15` | Most steps per question |
 | `SHELL_TIMEOUT` | `60` | Seconds before a command is stopped |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Where Ollama runs |
+
+If every step is slow, check that no other app is using the same Ollama model with a different context size. Ollama reloads the model each time they take turns. Setting `CONTEXT_TOKENS` to the other app's value lets them share it.
 
 ## Tests
 

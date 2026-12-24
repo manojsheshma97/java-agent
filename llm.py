@@ -1,22 +1,24 @@
 """
-llm.py — Ollama LLM wrapper with JSON-mode support, retry logic, and streaming.
+llm.py — Small Ollama client that returns JSON replies.
 """
 
 from __future__ import annotations
 
 import json
 import os
-from typing import Generator, Optional
+from typing import Optional
 
 import requests
 from dotenv import load_dotenv
 from loguru import logger
-from tenacity import retry, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 load_dotenv()
 
 BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 MODEL = os.getenv("LLM_MODEL", "llama3.2")
+# Ollama's own default is small, and it drops the start of longer chats without any warning
+CONTEXT_TOKENS = int(os.getenv("CONTEXT_TOKENS", "8192"))
 
 
 class OllamaLLM:
@@ -30,35 +32,37 @@ class OllamaLLM:
         self.base_url = base_url.rstrip("/")
         self.temperature = temperature
 
-    @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=10))
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=10), reraise=True,
+           retry=retry_if_exception_type(requests.ConnectionError))
     def chat(
         self,
         messages: list[dict],
-        json_mode: bool = False,
+        schema: Optional[dict] = None,
     ) -> str:
         payload: dict = {
             "model": self.model,
             "messages": messages,
             "stream": False,
-            "options": {"temperature": self.temperature},
+            "think": False,  # the reply already has a "thought"; hidden thinking made steps far slower
+            "options": {"temperature": self.temperature, "num_ctx": CONTEXT_TOKENS},
         }
-        if json_mode:
-            payload["format"] = "json"
+        if schema:
+            payload["format"] = schema
 
         resp = requests.post(
             f"{self.base_url}/api/chat",
             json=payload,
-            timeout=(5, 120),
+            timeout=(5, 600),
         )
         resp.raise_for_status()
         content = resp.json()["message"]["content"]
         logger.debug(f"LLM raw response: {content[:200]}…")
         return content
 
-    def chat_json(self, messages: list[dict]) -> dict:
+    def chat_json(self, messages: list[dict], schema: dict) -> dict:
         """Chat and parse JSON response, retrying on parse failure."""
         for attempt in range(3):
-            raw = self.chat(messages, json_mode=True)
+            raw = self.chat(messages, schema)
             try:
                 return json.loads(raw)
             except json.JSONDecodeError:
@@ -72,31 +76,6 @@ class OllamaLLM:
                         pass
                 logger.warning(f"JSON parse failed (attempt {attempt + 1}): {raw[:200]}")
         return {"thought": "Parse error", "action": "final_answer", "args": {"answer": raw}}
-
-    def chat_stream(self, messages: list) -> Generator[str, None, None]:
-        """Stream the response token by token. Yields each content chunk as it arrives."""
-        payload = {
-            "model": self.model,
-            "messages": messages,
-            "stream": True,
-            "options": {"temperature": self.temperature},
-        }
-        resp = requests.post(
-            f"{self.base_url}/api/chat",
-            json=payload,
-            stream=True,
-            timeout=(5, 120),
-        )
-        resp.raise_for_status()
-        for line in resp.iter_lines():
-            if not line:
-                continue
-            chunk = json.loads(line)
-            token = chunk.get("message", {}).get("content", "")
-            if token:
-                yield token
-            if chunk.get("done"):
-                break
 
     def has_model(self) -> bool:
         resp = requests.get(f"{self.base_url}/api/tags", timeout=(3, 5))

@@ -7,12 +7,11 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import List, Optional
 
 
 MEMORY_FILE = ".agent_memory.md"
 MAX_SESSIONS = 20       # keep last N sessions in the file
-MAX_CHARS = 8000        # cap memory loaded into context
+MAX_CHARS = 3000        # cap memory loaded into context
 
 
 class ProjectMemory:
@@ -37,7 +36,6 @@ class ProjectMemory:
         user_message: str,
         agent_answer: str,
         steps_taken: int,
-        facts: Optional[List[str]] = None,
     ) -> None:
         existing = self.path.read_text(encoding="utf-8") if self.path.exists() else ""
 
@@ -45,14 +43,7 @@ class ProjectMemory:
         lines = [f"\n### {timestamp} ({steps_taken} steps)"]
         lines.append(f"**Q:** {user_message[:150]}")
 
-        if facts:
-            # LLM-extracted facts are more useful than raw Q&A — put them first
-            lines.append("**Learned:**")
-            for f in facts:
-                lines.append(f"  - {f}")
-        else:
-            # Fallback when no tools were used (no codebase-specific facts)
-            lines.append(f"**A:** {agent_answer[:300]}")
+        lines.append(f"**A:** {' '.join(agent_answer.split())[:300]}")
 
         new_block = "\n".join(lines)
 
