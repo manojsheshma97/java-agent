@@ -18,6 +18,8 @@ cd java-agent
 
 The first run installs the Python packages, downloads two models (about 2.7 GB) and indexes the Spring Boot docs. Later runs start straight away.
 
+Type `/quit` to leave, or run `./stop.sh` in another terminal. It also ends a command the agent is running in your project. Ollama stays on, because other apps may use it.
+
 ### Things to ask
 ```
 What does OrderService do?

@@ -5,6 +5,7 @@ Local command-line agent for Java projects, with built-in search over the Spring
 ## Commands
 ```bash
 ./start.sh /path/to/java/project                 # set up everything and run
+./stop.sh                                        # stop it from another terminal; leaves Ollama on
 .venv/bin/python -m pip install -r requirements-dev.txt    # once, for tests
 .venv/bin/python -m pytest -q                    # tests: no Ollama or network needed
 .venv/bin/python docs.py build                   # rebuild the docs index (network + Ollama)
