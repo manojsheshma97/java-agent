@@ -30,3 +30,4 @@ Local command-line agent for Java projects, with built-in search over the Spring
 - After changing search, run `evaluate.py` and update the results table in README.md. Never edit the numbers by hand.
 - Index only official Spring documentation, and keep the one-second crawl delay.
 - Never commit `.env`, logs or `docs_index/`.
+- The Developer page (`docs/developer.html`) shows measured numbers from `evaluate.py`. Change them only by measuring again.

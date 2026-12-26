@@ -78,6 +78,11 @@ Hybrid search is often recommended, but here it did worse than searching by mean
 
 To refresh the docs, run `.venv/bin/python docs.py build`.
 
+## Developer page
+Open `docs/developer.html` in a browser for the results, the architecture and the main decisions.
+
+![Architecture](docs/architecture.svg)
+
 ## Settings
 
 Edit `.env`, which is created from `.env.example` on the first run.
